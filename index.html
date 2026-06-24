@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contor</title>
+<style>
+:root{
+    --bg: #ffffff;
+    --text: #000000;
+    --button-bg: #f0f0f0;
+    --button-text: #000000;
+}
+
+[data-theme="dark"]{
+    --bg: #121212;
+    --text: #e6e6e6;
+    --button-bg: #1f1f1f;
+    --button-text: #e6e6e6;
+}
+
+body{
+    font-family:Arial;
+    text-align:center;
+    margin-top:140px;
+    background-color:var(--bg);
+    color:var(--text);
+}
+button{
+    font-size:24px;
+    padding:15px 30px;
+    background-color:var(--button-bg);
+    color:var(--button-text);
+    border:1px solid rgba(0,0,0,0.1);
+    cursor:pointer;
+}
+
+#topBar{
+    position:fixed;
+    top:16px;
+    left:16px;
+    right:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    padding:12px 16px;
+    background:rgba(12,12,12,0.92);
+    border:1px solid rgba(255,255,255,0.08);
+    border-radius:18px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.35);
+    z-index:10000;
+    backdrop-filter:blur(10px);
+}
+
+.topBar-left,
+.topBar-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+#youtubeBtn,
+#audioPanelToggle,
+#shopBtn,
+#shopPetBtn,
+#goldDisplay{
+    position:static;
+    top:auto;
+    left:auto;
+    right:auto;
+    z-index:auto;
+}
+
+#youtubeBtn{
+    background-color:#ff0000;
+    color:#ffffff;
+    border-color:rgba(255,255,255,0.3);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:12px 16px;
+    border-radius:999px;
+    font-weight:bold;
+    font-size:16px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.18);
+}
+
+#youtubeBtn:hover{
+    background-color:#cc0000;
+    transform:scale(1.05);
+}
+
+.coin{
+    position:absolute;
+    width:16px;
+    height:16px;
+    background: radial-gradient(circle at 40% 40%, #fff29d, #ffc600 50%, #f5ae00 100%);
+    border-radius:50%;
+    box-shadow:0 0 10px rgba(255, 210, 60, 0.7);
+    pointer-events:none;
+    opacity:0;
+}
+
+@keyframes coinJump{
+    0%{transform:translate(0,0) scale(1); opacity:1;}
+    50%{transform:translate(var(--tx), var(--ty)) scale(1.2); opacity:1;}
+    100%{transform:translate(var(--tx), var(--ty)) scale(0.8); opacity:0;}
+}
+
+#inventoryToggle{
+    padding:10px 16px;
+    font-size:18px;
+    border-radius:10px;
+    background-color:#333;
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.15);
+}
+
+#shopBtn{
+    padding:10px 16px;
+    font-size:18px;
+    border-radius:10px;
+    background-color:#2d8cff;
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.15);
+}
+
+#shopBtn:hover{
+    background-color:#1b6fde;
+}
+
+#shopPetBtn{
+    padding:10px 16px;
+    font-size:18px;
+    border-radius:10px;
+    background-color:#9c27b0;
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.15);
+}
+
+#shopPetBtn:hover{
+    background-color:#7b1fa2;
+}
+
+#goldDisplay{
+    background:linear-gradient(90deg,#ffd54f,#ffb300);
+    color:#000;
+    padding:8px 12px;
+    border-radius:12px;
+    font-weight:700;
+    box-shadow:0 8px 20px rgba(0,0,0,0.15);
+}
+
+#inventoryPanel{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1100;
+    pointer-events:none;
+}
+
+#inventoryPanel.panel-hidden{
+    visibility:hidden;
+    opacity:0;
+}
+
+#inventoryPanel:not(.panel-hidden){
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+}
+
+#sellConfirmPanel.panel-hidden{
+    visibility:hidden;
+    opacity:0;
+}
+
+#sellConfirmPanel:not(.panel-hidden){
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1200;
+}
+
+#inventoryPanel .shopContent{
+    position:relative;
+    width:90%;
+    max-width:600px;
+    background:var(--bg);
+    color:var(--text);
+    border-radius:20px;
+    padding:24px;
+    box-shadow:0 24px 60px rgba(0,0,0,0.25);
+    z-index:1;
+    text-align:left;
+    max-height:80vh;
+    overflow-y:auto;
+}
+
+/* Inventory design improvements */
+.inventoryList{
+    margin-top:12px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+.inventoryItem{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    padding:14px;
+    border-radius:12px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.05));
+    border:1px solid rgba(255,255,255,0.04);
+    box-shadow:0 8px 18px rgba(0,0,0,0.45);
+}
+
+.inventoryInfo{
+    min-width:0;
+}
+
+.inventoryInfo strong{
+    display:block;
+    color:var(--text);
+    font-size:16px;
+    font-weight:700;
+}
+
+.inventoryInfo .petRate{
+    font-size:13px;
+    color:rgba(255,255,255,0.7);
+    margin-top:4px;
+}
+
+.inventoryActions{
+    margin-left:auto;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-width:140px;
+}
+
+.inventoryActions button{
+    padding:10px 12px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    font-weight:700;
+    font-size:14px;
+}
+
+.inventoryActions button.selectBtn{
+    background:linear-gradient(90deg,#34d399,#10b981);
+    color:#062b1f;
+}
+
+.inventoryActions button[disabled]{
+    opacity:0.6;
+    cursor:default;
+    background:rgba(255,255,255,0.04);
+    color:rgba(255,255,255,0.6);
+}
+
+.inventoryActions .sellBtn{
+    background:transparent;
+    border:2px solid rgba(255,255,255,0.06);
+    color:var(--text);
+}
+
+.inventoryStatus{
+    margin-top:14px;
+    padding:12px;
+    background:rgba(255,255,255,0.02);
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.03);
+}
+
+@media (max-width:600px){
+    .inventoryItem{
+        flex-direction:column;
+        align-items:flex-start;
+    }
+    .inventoryActions{width:100%;flex-direction:row;justify-content:space-between}
+}
+
+@media (max-width: 600px) {
+    body{
+        margin-top:170px;
+    }
+    button{
+        font-size:18px;
+        padding:12px 16px;
+    }
+    #topBar{
+        flex-direction:column;
+        align-items:stretch;
+        gap:10px;
+        padding:12px;
+    }
+    .topBar-left,
+    .topBar-right{
+        justify-content:center;
+    }
+        #inventoryPanel .shopContent{
+            width:calc(100% - 32px);
+            left:50%;
+            transform:translateX(-50%);
+            top:90px;
+            max-height:72vh;
+            overflow-y:auto;
+    }
+    #apasareBtn{
+        width:80%;
+        max-width:320px;
+    }
+    input#nume, input#audioUrlInput{
+        width:calc(100% - 32px);
+        max-width:100%;
+        margin:0 auto 12px;
+    }
+    #timerDisplay{
+        width:calc(100% - 32px);
+        margin:auto 16px 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    #inventoryPanel .shopContent{
+        width:calc(100% - 32px);
+        left:50%;
+        transform:translateX(-50%);
+        top:90px;
+        max-height:72vh;
+        overflow-y:auto;
+    }
+}
+
+[data-theme="dark"] #inventoryPanel .shopContent{
+    background:rgba(18,18,18,0.95);
+    color:#e6e6e6;
+}
+
+#inventoryPanel .shopContent label,
+#inventoryPanel .shopContent input,
+#inventoryPanel .shopContent button{
+    display:block;
+    margin-bottom:10px;
+}
+
+#inventoryPanel .shopContent input[type="text"]{
+    width:100%;
+    box-sizing:border-box;
+}
+
+#inventoryPanel .shopContent label,
+#inventoryPanel .shopContent input,
+#inventoryPanel .shopContent button{
+    display:block;
+    margin-bottom:10px;
+}
+
+#inventoryPanel .shopContent input[type="text"]{
+    width:100%;
+    box-sizing:border-box;
+}
+
+#shopPanel{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1100;
+    pointer-events:none;
+}
+
+#shopPanel.panel-hidden{
+    visibility:hidden;
+    opacity:0;
+}
+
+#shopPanel:not(.panel-hidden){
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+}
+
+#shopPetPanel{
+    position:fixed;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:1100;
+    pointer-events:none;
+}
+
+#shopPetPanel.panel-hidden{
+    visibility:hidden;
+    opacity:0;
+}
+
+#shopPetPanel:not(.panel-hidden){
+    visibility:visible;
+    opacity:1;
+    pointer-events:auto;
+}
+
+.shopOverlay{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,0.55);
+}
+
+.shopContent{
+    position:relative;
+    width:90%;
+    max-width:600px;
+    background:var(--bg);
+    color:var(--text);
+    border-radius:16px;
+    padding:28px;
+    box-shadow:0 20px 60px rgba(0,0,0,0.3);
+    z-index:1;
+    text-align:left;
+    max-height:80vh;
+    overflow-y:auto;
+    animation:slideUp 0.3s ease;
+}
+
+@keyframes slideUp{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+
+.shopContent h2{
+    margin-top:0;
+    margin-bottom:8px;
+    font-size:24px;
+    color:var(--text);
+}
+
+.shopContent > p{
+    margin:0 0 16px 0;
+    font-size:14px;
+    opacity:0.8;
+}
+
+.closePanel{
+    position:absolute;
+    top:12px;
+    right:12px;
+    background:rgba(0,0,0,0.1);
+    border:none;
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    font-size:24px;
+    color:var(--text);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    transition:all 0.2s ease;
+}
+
+.closePanel:hover{
+    background:rgba(0,0,0,0.2);
+    transform:scale(1.1);
+}
+
+.shopItem{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:14px 0;
+    border-bottom:1px solid rgba(0,0,0,0.12);
+}
+
+.shopItem:last-child{
+    border-bottom:none;
+}
+
+.shopDescription{
+    font-size:14px;
+    color:rgba(0,0,0,0.65);
+    margin-top:4px;
+}
+
+.shopItem button{
+    padding:10px 14px;
+    border-radius:10px;
+    background:#2d8cff;
+    color:#fff;
+    border:none;
+    cursor:pointer;
+}
+
+.shopStatus{
+    margin-top:18px;
+    font-size:14px;
+    color:rgba(0,0,0,0.75);
+}
+
+.petList{
+    margin-bottom:20px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:12px;
+}
+
+.petItem{
+    display:flex;
+    flex-direction:column;
+    padding:14px;
+    background:rgba(0,0,0,0.05);
+    border-radius:12px;
+    border:1px solid rgba(0,0,0,0.1);
+    transition:all 0.2s ease;
+}
+
+.petItem:hover{
+    background:rgba(0,0,0,0.08);
+    border-color:rgba(0,0,0,0.15);
+    transform:translateY(-2px);
+}
+
+.petInfo{
+    margin-bottom:10px;
+}
+
+.petInfo strong{
+    display:block;
+    margin-bottom:4px;
+    font-size:15px;
+    color:#fff;
+    font-weight:700;
+}
+
+.petRate{
+    font-size:12px;
+    color:#ddd;
+    margin-bottom:8px;
+    font-weight:500;
+}
+
+.petItem button{
+    padding:10px 12px;
+    border-radius:8px;
+    background:#9c27b0;
+    color:#fff;
+    border:none;
+    cursor:pointer;
+    font-size:13px;
+    font-weight:600;
+    transition:all 0.2s ease;
+    width:100%;
+}
+
+.petItem button:hover{
+    transform:scale(1.05);
+    box-shadow:0 4px 12px rgba(0,0,0,0.2);
+}
+
+.petItem button:active{
+    transform:scale(0.98);
+}
+
+.petRarity{
+    font-size:11px;
+    font-weight:bold;
+    padding:2px 6px;
+    border-radius:50%;
+    display:inline-block;
+    margin-left:4px;
+}
+
+.petStatus{
+    background:rgba(0,0,0,0.05);
+    padding:12px;
+    border-radius:8px;
+    font-size:13px;
+    border:1px solid rgba(0,0,0,0.1);
+}
+
+.petStatus div{
+    padding:4px 0;
+}
+
+.petStatus span{
+    font-weight:bold;
+    color:#9c27b0;
+}
+
+.petStatus{
+    margin-top:16px;
+    font-size:14px;
+    color:rgba(0,0,0,0.75);
+}
+
+#audioPanelClose{
+    font-size:18px;
+    padding:6px 12px;
+    margin-bottom:12px;
+}
+
+#timerDisplay{
+    font-size:18px;
+    margin:16px auto;
+    padding:10px 16px;
+    background-color:rgba(0,0,0,0.05);
+    display:inline-block;
+    border-radius:12px;
+}
+
+#progressContainer{
+    max-width:520px;
+    margin:0 auto 18px;
+    text-align:left;
+}
+
+#rankText{
+    font-size:16px;
+    margin-bottom:10px;
+}
+
+.progress-bar{
+    position:relative;
+    width:100%;
+    height:18px;
+    background:rgba(0,0,0,0.1);
+    border-radius:999px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+    width:0;
+    background:linear-gradient(90deg, #ff5a5f, #ffc600);
+    border-radius:999px;
+    transition:width .3s ease;
+}
+
+.progress-levels{
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    margin-top:8px;
+    color:var(--text);
+}
+
+#apasareBtn{
+    background-color:#ff5a5f;
+    color:#ffffff;
+    border:1px solid #e33d3d;
+    border-radius:12px;
+    box-shadow:0 6px 16px rgba(0,0,0,0.15);
+    transition:transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+#apasareBtn:hover{
+    transform:translateY(-2px);
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+
+table{
+    margin:auto;
+    margin-top:20px;
+    border-collapse:collapse;
+}
+td,th{
+    border:1px solid black;
+    padding:10px;
+}
+</style>
+</head>
+<body>
+
+<h1>Contor Apăsări</h1>
+
+<div id="timerDisplay">Timp petrecut: 00:00:00</div>
+
+<div id="topBar">
+    <div class="topBar-left">
+            <button id="inventoryToggle" onclick="toggleInventoryPanel()">Inventar</button>
+            <button id="shopBtn" onclick="toggleShop()">Shop</button>
+            <button id="shopPetBtn" onclick="toggleShopPet()">Shop Pet</button>
+        </div>
+        <div class="topBar-right">
+            <button id="youtubeBtn" onclick="openYoutube()">YouTube</button>
+            <div id="goldDisplay">Gold: 0</div>
+        </div>
+    </div>
+
+<input id="nume" placeholder="Numele tale">
+
+<div id="inventoryPanel" class="panel-hidden">
+    <div class="shopOverlay" onclick="toggleInventoryPanel()"></div>
+    <div class="shopContent">
+        <button class="closePanel" onclick="toggleInventoryPanel()">×</button>
+        <h2>Inventar</h2>
+        <p>Alege un singur pet activ și vinde ce nu mai folosești.</p>
+        <div class="inventoryList" id="inventoryList"></div>
+        <div class="inventoryStatus">
+            <div>Peturi deținute: <span id="ownedPetsCount">0</span></div>
+            <div>Pet activ: <span id="activePetInfo">Niciunul</span></div>
+            <div>Apașări/sec: <span id="activePetRate">0</span></div>
+        </div>
+    </div>
+</div>
+<div id="shopPanel" class="panel-hidden">
+    <div class="shopOverlay" onclick="toggleShop()"></div>
+    <div class="shopContent">
+        <button class="closePanel" onclick="toggleShop()">×</button>
+        <h2>Shop</h2>
+        <p>Cumpără upgrade-uri folosind <strong>Gold</strong> ca monedă.</p>
+        <div class="shopItem">
+            <div>
+                <strong>Auto Clicker</strong>
+                <div class="shopDescription">+1 apăsare / sec timp de 10 minute</div>
+            </div>
+            <button onclick="purchaseItem('autoClicker')">Cumpără 50 Gold</button>
+        </div>
+        <div class="shopItem">
+            <div>
+                <strong>x2 Click Power</strong>
+                <div class="shopDescription">Clicurile sunt dublate timp de 2 minute</div>
+            </div>
+            <button onclick="purchaseItem('clickPower')">Cumpără 100 Gold</button>
+        </div>
+        <div class="shopStatus">
+            <div>Auto Clicker: <span id="autoClickerStatus">Inactiv</span></div>
+            <div>x2 Click Power: <span id="clickPowerStatus">Inactiv</span></div>
+        </div>
+    </div>
+</div>
+
+<div id="shopPetPanel" class="panel-hidden">
+    <div class="shopOverlay" onclick="toggleShopPet()"></div>
+    <div class="shopContent">
+        <button class="closePanel" onclick="toggleShopPet()">×</button>
+        <h2>Shop Pet</h2>
+        <p>Cumpără peturi cu <strong>Gold</strong> pentru a genera apăsări automat.</p>
+        <div class="petList" id="petList"></div>
+        <div class="petStatus">
+            <div>Peturi active: <span id="activePetsCount">0</span></div>
+            <div>Apăsări/sec din peturi: <span id="petsPerSec">0</span></div>
+        </div>
+    </div>
+</div>
+
+<br><br>
+<div id="sellConfirmPanel" class="panel-hidden">
+    <div class="shopOverlay" onclick="cancelSell()"></div>
+    <div class="shopContent">
+        <button class="closePanel" onclick="cancelSell()">×</button>
+        <h2>Confirmare vânzare</h2>
+        <p>Sigur vrei să vinzi acest pet?</p>
+        <div style="margin:12px 0;">
+            <div><strong id="confirmPetName">-</strong></div>
+            <div id="confirmPetPrice" style="color:rgba(255,255,255,0.7);">-</div>
+        </div>
+        <div style="display:flex;gap:12px;justify-content:flex-end;">
+            <button onclick="cancelSell()">Anulează</button>
+            <button style="background:#ef4444;color:#fff;border:none;padding:10px 14px;border-radius:8px;" onclick="confirmSellYes()">Vinde</button>
+        </div>
+    </div>
+</div>
+<button id="themeToggle" onclick="toggleTheme()">Tema</button>
+
+<br><br>
+
+<button id="apasareBtn" onclick="apasare()">Apasă</button>
+
+<h2 id="total">0</h2>
+
+<div id="progressContainer">
+    <div id="rankText">Următorul rang: Bronze I la 100 apăsări</div>
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-levels">
+        <span>100</span>
+        <span>200</span>
+        <span>300</span>
+        <span>400</span>
+        <span>500</span>
+    </div>
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Nume</th>
+<th>Apăsări</th>
+<th>Rang</th>
+</tr>
+</thead>
+<tbody id="clasament"></tbody>
+</table>
+
+<audio id="soundEffect" src="lagzjackson-funny-laughing-sound-effect-205565.mp3" preload="auto"></audio>
+
+<script>
+let date = {};
+let total = 0;
+const colors = ['#ffcccb','#d1e7dd','#cfe2ff','#f8d7da','#fff3cd','#dbeafe','#e2e8f0'];
+let colorIndex = 0;
+
+// Theme (dark / light) functions
+function setTheme(t){
+    document.documentElement.setAttribute('data-theme', t);
+    try{ localStorage.setItem('theme', t); }catch(e){}
+    const btn = document.getElementById('themeToggle');
+    if(btn) btn.innerText = t === 'dark' ? 'Light' : 'Dark';
+}
+function toggleTheme(){
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    setTheme(cur === 'dark' ? 'light' : 'dark');
+}
+function initTheme(){
+    const saved = (function(){ try{ return localStorage.getItem('theme'); }catch(e){return null;} })();
+    if(saved){
+        setTheme(saved);
+    } else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches){
+        setTheme('dark');
+    } else {
+        setTheme('light');
+    }
+}
+
+let currentAudioUrl = null;
+let clickMultiplier = 1;
+let autoClickerEndTime = 0;
+let clickPowerEndTime = 0;
+let autoClickerInterval = null;
+let petInterval = null;
+let golds = {};
+let pets = {};
+
+const petTypes = [
+    { id: 'clicut', name: 'Clicuț', rarity: 'Common', rate: 1, cost: 100 },
+    { id: 'pufi', name: 'Pufi', rarity: 'Common', rate: 2, cost: 250 },
+    { id: 'hamham', name: 'HamHam', rarity: 'Common', rate: 4, cost: 500 },
+    { id: 'miau', name: 'Miau', rarity: 'Common', rate: 7, cost: 1000 },
+    { id: 'norisor', name: 'Norișor', rarity: 'Common', rate: 10, cost: 2000 },
+    { id: 'bobo', name: 'Bobo', rarity: 'Common', rate: 15, cost: 4000 },
+    { id: 'sparky', name: 'Sparky', rarity: 'Rare', rate: 25, cost: 8000 },
+    { id: 'pixel', name: 'Pixel', rarity: 'Rare', rate: 40, cost: 15000 },
+    { id: 'bolt', name: 'Bolt', rarity: 'Rare', rate: 60, cost: 30000 },
+    { id: 'shadow', name: 'Shadow', rarity: 'Rare', rate: 90, cost: 60000 },
+    { id: 'frost', name: 'Frost', rarity: 'Rare', rate: 130, cost: 120000 },
+    { id: 'nova', name: 'Nova', rarity: 'Rare', rate: 180, cost: 250000 },
+    { id: 'dragonix', name: 'Dragonix', rarity: 'Epic', rate: 300, cost: 500000 },
+    { id: 'thunder', name: 'Thunder', rarity: 'Epic', rate: 450, cost: 1000000 },
+    { id: 'phantom', name: 'Phantom', rarity: 'Epic', rate: 650, cost: 2000000 },
+    { id: 'blaze', name: 'Blaze', rarity: 'Epic', rate: 900, cost: 4000000 },
+    { id: 'eclipse', name: 'Eclipse', rarity: 'Epic', rate: 1250, cost: 8000000 },
+    { id: 'vortex', name: 'Vortex', rarity: 'Epic', rate: 1750, cost: 15000000 },
+    { id: 'goldie', name: 'Goldie', rarity: 'Legendary', rate: 2500, cost: 30000000 },
+    { id: 'titan', name: 'Titan', rarity: 'Legendary', rate: 4000, cost: 60000000 },
+    { id: 'inferno', name: 'Inferno', rarity: 'Legendary', rate: 6000, cost: 120000000 },
+    { id: 'celestia', name: 'Celestia', rarity: 'Legendary', rate: 9000, cost: 250000000 },
+    { id: 'kronos', name: 'Kronos', rarity: 'Legendary', rate: 13000, cost: 500000000 },
+    { id: 'zenith', name: 'Zenith', rarity: 'Legendary', rate: 20000, cost: 1000000000 },
+    { id: 'void', name: 'Void Dragon', rarity: 'Mythic', rate: 35000, cost: 2000000000 },
+    { id: 'cosmic', name: 'Cosmic Cat', rarity: 'Mythic', rate: 60000, cost: 5000000000 },
+    { id: 'phoenix', name: 'Phoenix Prime', rarity: 'Mythic', rate: 100000, cost: 10000000000 },
+    { id: 'omega', name: 'Omega Wolf', rarity: 'Mythic', rate: 175000, cost: 25000000000 },
+    { id: 'galaxy', name: 'Galaxy Spirit', rarity: 'Mythic', rate: 300000, cost: 50000000000 },
+    { id: 'eternal', name: 'Eternal Beast', rarity: 'Mythic', rate: 500000, cost: 100000000000 }
+];
+
+function initVolume(){
+    const volumeControl = document.getElementById('volumeControl');
+    const volumeValue = document.getElementById('volumeValue');
+    if(volumeControl && volumeValue){
+        volumeControl.addEventListener('input', () => {
+            const v = parseFloat(volumeControl.value);
+            volumeValue.innerText = Math.round(v * 100) + '%';
+        });
+    }
+}
+
+function initAudioControls(){
+    const fileInput = document.getElementById('audioFileInput');
+    const urlInput = document.getElementById('audioUrlInput');
+    const setUrlBtn = document.getElementById('setAudioUrlBtn');
+    const audio = document.getElementById('soundEffect');
+
+    if(fileInput && audio){
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files[0];
+            if(file){
+                if(currentAudioUrl){
+                    URL.revokeObjectURL(currentAudioUrl);
+                }
+                currentAudioUrl = URL.createObjectURL(file);
+                audio.src = currentAudioUrl;
+                audio.load();
+            }
+        });
+    }
+
+    if(setUrlBtn && urlInput && audio){
+        setUrlBtn.addEventListener('click', () => {
+            const url = urlInput.value.trim();
+            if(url){
+                if(url.includes('youtube.com') || url.includes('youtu.be')){
+                    alert('Linkurile YouTube nu pot fi folosite direct ca sursă audio. Folosește un fișier local sau un link direct la un MP3/OGG.');
+                    return;
+                }
+                if(currentAudioUrl){
+                    URL.revokeObjectURL(currentAudioUrl);
+                    currentAudioUrl = null;
+                }
+                audio.src = url;
+                audio.load();
+            }
+        });
+    }
+}
+
+function initFireButton(){
+    const apasaBtn = document.getElementById('apasareBtn');
+    if(!apasaBtn) return;
+    const addFire = () => apasaBtn.classList.add('fire');
+    const removeFire = () => apasaBtn.classList.remove('fire');
+    apasaBtn.addEventListener('mousedown', addFire);
+    apasaBtn.addEventListener('mouseup', removeFire);
+    apasaBtn.addEventListener('mouseleave', removeFire);
+    apasaBtn.addEventListener('touchstart', addFire);
+    apasaBtn.addEventListener('touchend', removeFire);
+}
+
+const rankMilestones = [
+    { limit: 100, label: 'Bronze I' },
+    { limit: 200, label: 'Bronze II' },
+    { limit: 300, label: 'Bronze III' },
+    { limit: 400, label: 'Bronze IV' },
+    { limit: 500, label: 'Silver I' },
+    { limit: 2000, label: 'Silver II' },
+    { limit: 4000, label: 'Silver III' },
+    { limit: 8000, label: 'Gold I' },
+    { limit: 16000, label: 'Gold II' },
+    { limit: 32000, label: 'Gold III' },
+    { limit: 64000, label: 'Gold IV' },
+    { limit: 128000, label: 'Phoenix' },
+    { limit: 256000, label: 'Ranger' },
+    { limit: 512000, label: 'Champion' },
+    { limit: 1000000, label: 'Master' },
+    { limit: 2000000, label: 'Elite' },
+    { limit: 5000000, label: 'The Legend' }
+];
+
+function getRankInfo(value){
+    let current = { limit: 0, label: 'Niciun rang' };
+    let next = rankMilestones[0];
+    for(let i = 0; i < rankMilestones.length; i++){
+        if(value >= rankMilestones[i].limit){
+            current = rankMilestones[i];
+            next = rankMilestones[i + 1] || null;
+        } else {
+            next = rankMilestones[i];
+            break;
+        }
+    }
+    if(value < rankMilestones[0].limit){
+        current = { limit: 0, label: 'Niciun rang' };
+        next = rankMilestones[0];
+    }
+    return { current, next };
+}
+
+function updateProgress(){
+    const progressFill = document.getElementById('progressFill');
+    const rankText = document.getElementById('rankText');
+    if(!progressFill || !rankText) return;
+
+    const { current, next } = getRankInfo(total);
+    let progress = 0;
+    let text = '';
+
+    if(!next){
+        progress = 100;
+        text = `Ai ajuns ${current.label}!`;
+    } else if(current.limit === 0){
+        progress = Math.min(100, total / next.limit * 100);
+        text = `Următorul rang: ${next.label} la ${next.limit} apăsări`;
+    } else {
+        const stepSize = next.limit - current.limit;
+        progress = Math.min(100, ((total - current.limit) / stepSize) * 100);
+        text = `Ai ajuns ${current.label} · Următorul rang: ${next.label} la ${next.limit} apăsări`;
+    }
+
+    progressFill.style.width = `${progress}%`;
+    rankText.innerText = text;
+}
+
+// Update progress-level tick labels to match current -> next range
+function renderProgressLevels(){
+    const levelsEl = document.querySelector('.progress-levels');
+    if(!levelsEl) return;
+    const { current, next } = getRankInfo(total);
+    let start = current.limit || 0;
+    let end = next ? next.limit : (current.limit || 500);
+    if(end <= start) end = start + 1;
+
+    // show 5 ticks evenly spaced between start and end
+    const ticks = 5;
+    const parts = [];
+    for(let i=0;i<ticks;i++){
+        const val = Math.round(start + (i*(end-start)/(ticks-1)));
+        parts.push(`<span>${formatCost(val)}</span>`);
+    }
+    levelsEl.innerHTML = parts.join('');
+}
+
+// call renderProgressLevels from updateProgress so it stays in sync
+const _oldUpdateProgress = updateProgress;
+updateProgress = function(){
+    _oldUpdateProgress();
+    renderProgressLevels();
+}
+
+function startTimer(){
+    const timerDisplay = document.getElementById('timerDisplay');
+    if(!timerDisplay) return;
+    let seconds = 0;
+    setInterval(() => {
+        seconds += 1;
+        const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        timerDisplay.innerText = `Timp petrecut: ${h}:${m}:${s}`;
+    }, 1000);
+}
+
+function toggleInventoryPanel(){
+    const panel = document.getElementById('inventoryPanel');
+    if(!panel) return;
+    panel.classList.toggle('panel-hidden');
+    if(!panel.classList.contains('panel-hidden')){
+        renderInventory();
+    }
+}
+
+function openYoutube(){
+    setTimeout(() => {
+        window.open('https://www.youtube.com/@iAlexSo2', '_blank');
+    }, 50);
+}
+
+function spawnCoins(button){
+    const count = 8;
+    const rect = button.getBoundingClientRect();
+    for(let i=0; i<count; i++){
+        const coin = document.createElement('div');
+        coin.className = 'coin';
+        const tx = (Math.random() - 0.5) * 160 + 'px';
+        const ty = -Math.random() * 140 + 'px';
+        coin.style.setProperty('--tx', tx);
+        coin.style.setProperty('--ty', ty);
+        coin.style.left = (rect.left + rect.width/2 - 8) + 'px';
+        coin.style.top = (rect.top + rect.height/2 - 8) + 'px';
+        coin.style.opacity = '1';
+        coin.style.animationName = 'coinJump';
+        coin.style.animationDuration = '0.9s';
+        coin.style.animationTimingFunction = 'ease-out';
+        coin.style.animationFillMode = 'forwards';
+        document.body.appendChild(coin);
+        coin.addEventListener('animationend', () => coin.remove());
+    }
+}
+
+function playSound(){
+    const audio = document.getElementById('soundEffect');
+    const volumeControl = document.getElementById('volumeControl');
+    const volume = volumeControl ? parseFloat(volumeControl.value) : 0.8;
+    if(audio){
+        audio.volume = volume;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.play().catch(e => {
+            console.warn('Nu s-a putut reda fișierul audio, folosesc fallback:', e);
+            playFallbackSound(volume);
+        });
+    } else {
+        playFallbackSound(volume);
+    }
+}
+
+function playFallbackSound(volume){
+    try{
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+        oscillator.type = 'triangle';
+        oscillator.frequency.value = 440;
+        gainNode.gain.value = Math.max(0, Math.min(1, volume)) * 0.2;
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.2);
+        oscillator.onended = () => audioCtx.close();
+    } catch(e){
+        console.warn('Fallback audio nu a putut fi redat:', e);
+    }
+}
+
+function toggleShop(){
+    const panel = document.getElementById('shopPanel');
+    if(!panel) return;
+    panel.classList.toggle('panel-hidden');
+    updateShopStatus();
+}
+
+function purchaseItem(type){
+    const now = Date.now();
+    let cost = 0;
+    let duration = 0;
+
+    if(type === 'autoClicker'){
+        cost = 50; // Gold
+        duration = 10 * 60 * 1000;
+    } else if(type === 'clickPower'){
+        cost = 100; // Gold
+        duration = 2 * 60 * 1000;
+    }
+
+    const name = (document.getElementById('nume')||{}).value;
+    if(!name) return alert('Introdu numele înainte de a cumpăra.');
+    const playerGold = golds[name] || 0;
+    if(playerGold < cost){
+        return alert(`Nu ai suficiente Gold. Ai nevoie de ${cost} Gold.`);
+    }
+
+    golds[name] = playerGold - cost;
+    updateGoldDisplay();
+
+    if(type === 'autoClicker'){
+        autoClickerEndTime = Math.max(autoClickerEndTime, now) + duration;
+        if(!autoClickerInterval){
+            startAutoClicker();
+        }
+    } else if(type === 'clickPower'){
+        clickPowerEndTime = Math.max(clickPowerEndTime, now) + duration;
+        clickMultiplier = 2;
+    }
+
+    updateProgress();
+    updateShopStatus();
+    actualizeaza();
+}
+
+function toggleShopPet(){
+    const panel = document.getElementById('shopPetPanel');
+    if(!panel) return;
+    const isHidden = panel.classList.contains('panel-hidden');
+    panel.classList.toggle('panel-hidden');
+    if(isHidden) renderPetShop();
+}
+
+function getRarityColor(rarity){
+    switch(rarity){
+        case 'Common': return '#4ade80';
+        case 'Rare': return '#3b82f6';
+        case 'Epic': return '#a855f7';
+        case 'Legendary': return '#fbbf24';
+        case 'Mythic': return '#ef4444';
+        default: return '#6b7280';
+    }
+}
+
+function formatCost(cost){
+    if(cost >= 1000000000) return (cost / 1000000000).toFixed(0) + 'B';
+    if(cost >= 1000000) return (cost / 1000000).toFixed(0) + 'M';
+    if(cost >= 1000) return (cost / 1000).toFixed(0) + 'K';
+    return cost.toString();
+}
+
+function renderPetShop(){
+    const petListEl = document.getElementById('petList');
+    if(!petListEl) return;
+    let html = '';
+    petTypes.forEach(pet => {
+        const color = getRarityColor(pet.rarity);
+        html += `<div class="petItem">
+            <div class="petInfo">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <strong>${pet.name}</strong>
+                    <span class="petRarity" style="background:${color}">●</span>
+                </div>
+                <div class="petRate">${pet.rarity} • +${pet.rate} click/sec</div>
+            </div>
+            <button onclick="purchasePet('${pet.id}')" style="background:${color}">Cumpără ${formatCost(pet.cost)} G</button>
+        </div>`;
+    });
+    petListEl.innerHTML = html;
+    updatePetStatus();
+}
+
+function purchasePet(petId){
+    const name = (document.getElementById('nume')||{}).value;
+    if(!name) return alert('Introdu numele înainte de a cumpăra.');
+    
+    const petType = petTypes.find(p => p.id === petId);
+    if(!petType) return;
+    
+    const playerGold = golds[name] || 0;
+    if(playerGold < petType.cost){
+        return alert(`Nu ai suficiente Gold. Ai nevoie de ${petType.cost} Gold.`);
+    }
+    
+    golds[name] -= petType.cost;
+    updateGoldDisplay();
+    
+    if(!pets[name]) pets[name] = [];
+    pets[name].push({ id: petId, rate: petType.rate, startTime: Date.now() });
+    
+    startPetInterval(name);
+    renderPetShop();
+    updatePetStatus();
+}
+
+function startPetInterval(name){
+    if(!petInterval){
+        petInterval = setInterval(() => {
+            const currentName = (document.getElementById('nume')||{}).value;
+            const rate = getPetClicksPerSec(currentName);
+            if(rate > 0){
+                const prevTotal = total;
+                total += rate;
+                checkGoldAwards(prevTotal, total, currentName);
+                updateGoldDisplay();
+                document.getElementById('total').innerText = total;
+                actualizeaza();
+                updateProgress();
+            }
+        }, 1000);
+    }
+}
+
+function updatePetStatus(){
+    const name = (document.getElementById('nume')||{}).value;
+    const playerPets = pets[name] || [];
+    const totalRate = playerPets.reduce((sum, pet) => sum + pet.rate, 0);
+    
+    const countEl = document.getElementById('activePetsCount');
+    const rateEl = document.getElementById('petsPerSec');
+    if(countEl) countEl.innerText = playerPets.length;
+    if(rateEl) rateEl.innerText = totalRate;
+}
+
+function getPetClicksPerSec(name){
+    if(!pets[name]) return 0;
+    return pets[name].reduce((sum, pet) => sum + pet.rate, 0);
+}
+
+function startAutoClicker(){
+    if(autoClickerInterval) return;
+    autoClickerInterval = setInterval(() => {
+        const now = Date.now();
+        if(now >= autoClickerEndTime){
+            clearInterval(autoClickerInterval);
+            autoClickerInterval = null;
+            updateShopStatus();
+            return;
+        }
+            const prevTotal = total;
+            total += clickMultiplier;
+            const currentName = (document.getElementById('nume')||{}).value;
+            checkGoldAwards(prevTotal, total, currentName);
+            updateGoldDisplay();
+            document.getElementById('total').innerText = total;
+            actualizeaza();
+            updateProgress();
+            updateShopStatus();
+    }, 1000);
+}
+
+function updateShopStatus(){
+    const now = Date.now();
+    const autoLabel = document.getElementById('autoClickerStatus');
+    const powerLabel = document.getElementById('clickPowerStatus');
+
+    if(autoLabel){
+        if(now < autoClickerEndTime){
+            autoLabel.innerText = formatMs(autoClickerEndTime - now);
+        } else {
+            autoLabel.innerText = 'Inactiv';
+            autoClickerEndTime = 0;
+        }
+    }
+
+    if(powerLabel){
+        if(now < clickPowerEndTime){
+            powerLabel.innerText = formatMs(clickPowerEndTime - now);
+            clickMultiplier = 2;
+        } else {
+            powerLabel.innerText = 'Inactiv';
+            clickPowerEndTime = 0;
+            clickMultiplier = 1;
+        }
+    }
+}
+
+function formatMs(ms){
+    const totalSeconds = Math.ceil(ms / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function updateGoldDisplay(){
+    const el = document.getElementById('goldDisplay');
+    const name = (document.getElementById('nume')||{}).value;
+    const playerGold = name ? (golds[name]||0) : 0;
+    if(el) el.innerText = `Gold: ${formatCost(playerGold)}`;
+}
+
+function renderInventory(){
+    const name = (document.getElementById('nume')||{}).value;
+    const inventoryEl = document.getElementById('inventoryList');
+    const playerPets = pets[name] || [];
+    if(!inventoryEl) return;
+
+    if(playerPets.length === 0){
+        inventoryEl.innerHTML = '<p style="color:var(--text);">Nu ai niciun pet. Cumpără unul din Shop Pet.</p>';
+    } else {
+        inventoryEl.innerHTML = playerPets.map((pet, index) => {
+            const petType = petTypes.find(p => p.id === pet.id) || {name:pet.id, rarity:'?', rate:0, cost:0};
+            const isActive = pet.id === (activePetByPlayer[name] || '');
+            return `
+                <div class="inventoryItem">
+                    <div class="inventoryInfo">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <strong>${petType.name}</strong>
+                            <span class="petRarity" style="background:${getRarityColor(petType.rarity)}">●</span>
+                        </div>
+                        <div class="petRate">${petType.rarity} • +${petType.rate} click/sec</div>
+                        <div style="font-size:12px;color:rgba(255,255,255,0.7);">Cost inițial: ${formatCost(petType.cost)} G</div>
+                    </div>
+                    <div class="inventoryActions">
+                        <button class="selectBtn" onclick="setActivePet('${pet.id}')" ${isActive ? 'disabled' : ''}>${isActive ? 'Activ' : 'Selectează'}</button>
+                        <button class="sellBtn" onclick="confirmSell('${pet.id}')">Vinde ${formatCost(petType.cost)} G</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    updateInventoryStatus();
+}
+
+function updateInventoryStatus(){
+    const name = (document.getElementById('nume')||{}).value;
+    const playerPets = pets[name] || [];
+    const countEl = document.getElementById('ownedPetsCount');
+    const activeEl = document.getElementById('activePetInfo');
+    const rateEl = document.getElementById('activePetRate');
+    const activePetId = activePetByPlayer[name] || '';
+    const activePetType = petTypes.find(p => p.id === activePetId);
+
+    if(countEl) countEl.innerText = playerPets.length;
+    if(activeEl) activeEl.innerText = activePetType ? `${activePetType.name} (+${activePetType.rate})` : 'Niciunul';
+    if(rateEl) rateEl.innerText = activePetType ? activePetType.rate : 0;
+}
+
+function setActivePet(petId){
+    const name = (document.getElementById('nume')||{}).value;
+    if(!name) return alert('Introdu numele înainte de a selecta un pet.');
+    if(!pets[name] || !pets[name].some(p => p.id === petId)) return;
+    activePetByPlayer[name] = petId;
+    renderInventory();
+    updatePetStatus();
+}
+
+function sellPet(petId){
+    const name = (document.getElementById('nume')||{}).value;
+    if(!name) return alert('Introdu numele înainte de a vinde.');
+    if(!pets[name]) return;
+    const petIndex = pets[name].findIndex(p => p.id === petId);
+    if(petIndex === -1) return;
+
+    const petType = petTypes.find(p => p.id === petId);
+    if(!petType) return;
+
+    pets[name].splice(petIndex, 1);
+    if(activePetByPlayer[name] === petId){
+        activePetByPlayer[name] = '';
+    }
+    golds[name] = (golds[name] || 0) + petType.cost;
+    updateGoldDisplay();
+    renderInventory();
+    updatePetStatus();
+}
+
+// Sell confirmation modal logic
+let pendingSalePetId = null;
+function confirmSell(petId){
+    const panel = document.getElementById('sellConfirmPanel');
+    if(!panel) return;
+    const petType = petTypes.find(p => p.id === petId) || {name:petId, cost:0};
+    const nameEl = document.getElementById('confirmPetName');
+    const priceEl = document.getElementById('confirmPetPrice');
+    if(nameEl) nameEl.innerText = petType.name;
+    if(priceEl) priceEl.innerText = formatCost(petType.cost) + ' G';
+    pendingSalePetId = petId;
+    panel.classList.remove('panel-hidden');
+}
+
+function cancelSell(){
+    const panel = document.getElementById('sellConfirmPanel');
+    if(panel) panel.classList.add('panel-hidden');
+    pendingSalePetId = null;
+}
+
+function confirmSellYes(){
+    if(!pendingSalePetId) return;
+    sellPet(pendingSalePetId);
+    cancelSell();
+}
+
+function getPetClicksPerSec(name){
+    if(!pets[name]) return 0;
+    const activePetId = activePetByPlayer[name] || '';
+    const activePetType = petTypes.find(p => p.id === activePetId);
+    return activePetType ? activePetType.rate : 0;
+}
+
+let activePetByPlayer = {};
+
+function checkGoldAwards(prevTotal, newTotal, name){
+    if(!name) return;
+    const prevCount = Math.floor(prevTotal / 10);
+    const newCount = Math.floor(newTotal / 10);
+    if(newCount > prevCount){
+        const awards = (newCount - prevCount) * 5; // 5 Gold per 10 presses
+        golds[name] = (golds[name] || 0) + awards;
+        updateGoldDisplay();
+        updateShopStatus();
+    }
+}
+
+// Initialize immediately
+initTheme();
+initVolume();
+initAudioControls();
+initFireButton();
+startTimer();
+updateProgress();
+updateShopStatus();
+setInterval(updateShopStatus, 1000);
+updateGoldDisplay();
+
+function apasare(){
+    const nume = document.getElementById("nume").value;
+
+    if(!nume) return alert("Introdu numele!");
+
+    const prevTotal = total;
+    total += clickMultiplier;
+    checkGoldAwards(prevTotal, total, nume);
+    updateGoldDisplay();
+    document.getElementById("total").innerText = total;
+
+    // Schimbă culoarea butonului la fiecare apăsare
+    colorIndex = (colorIndex + 1) % colors.length;
+    const apasaBtn = document.getElementById('apasareBtn');
+    if(apasaBtn){
+        apasaBtn.style.backgroundColor = colors[colorIndex];
+        spawnCoins(apasaBtn);
+    }
+
+    // Redă sunetul la fiecare 100 de puncte
+    if(total % 100 === 0){
+        playSound();
+    }
+
+    date[nume] = (date[nume] || 0) + 1;
+
+    actualizeaza();
+    updateProgress();
+}
+
+function actualizeaza(){
+    let lista = Object.entries(date)
+        .sort((a,b)=>b[1]-a[1]);
+
+    let html = "";
+
+    lista.forEach(x=>{
+        const rang = getRankInfo(x[1]).current.label;
+        html += `<tr>
+            <td>${x[0]}</td>
+            <td>${x[1]}</td>
+            <td>${rang}</td>
+        </tr>`;
+    });
+
+    document.getElementById("clasament").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
